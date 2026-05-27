@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>竞品选款判断工具</title>
+    <link rel="stylesheet" href="./styles.css?v=20260527-0700" />
+  </head>
+  <body class="sidebar-collapsed" data-view="gallery">
+    <aside class="filters" aria-label="筛选栏">
+      <button id="sidebarToggle" class="icon-button sidebar-toggle" type="button" aria-expanded="false" title="展开筛选">☰</button>
+      <div class="rail-label">筛选</div>
+      <div class="filter-panel">
+        <div class="filter-head">
+          <div>
+            <p class="eyebrow">Selection Tool</p>
+            <h1>选款筛选</h1>
+          </div>
+          <button id="resetFilters" class="ghost-button" type="button">重置</button>
+        </div>
+        <label class="search-field">
+          <span>Search / 搜索</span>
+          <input id="globalSearch" type="search" placeholder="产品、品牌、品类、URL" />
+        </label>
+        <div id="filterGroups" class="filter-groups"></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Competitive Furniture Product Intelligence</p>
+          <h2>竞品选款判断工具</h2>
+        </div>
+        <div class="header-actions">
+          <label class="sort-control">
+            <span>Sort</span>
+            <select id="sortSelect">
+              <option value="score_desc">品牌评分高到低</option>
+              <option value="priority">推荐等级优先</option>
+              <option value="name_asc">产品名称 A-Z</option>
+              <option value="price_asc">价格低到高</option>
+              <option value="price_desc">价格高到低</option>
+            </select>
+          </label>
+          <div class="view-switch" role="tablist" aria-label="视图切换">
+            <button class="view-button active" data-view-target="gallery" type="button">Gallery</button>
+            <button class="view-button" data-view-target="pure" type="button">Pure Image</button>
+            <button class="view-button" data-view-target="compact" type="button">Compact</button>
+            <button class="view-button" data-view-target="decision" type="button">Decision</button>
+          </div>
+          <label id="densityControl" class="sort-control density-control" hidden>
+            <span>Grid Density</span>
+            <select id="densitySelect">
+              <option value="large">8 columns</option>
+              <option value="medium">10 columns</option>
+              <option value="small">12 columns</option>
+              <option value="dense">16 columns</option>
+            </select>
+          </label>
+          <button id="missingToggle" class="outline-button" type="button">缺口链接</button>
+          <a class="outline-button" href="./data/app_data.json" target="_blank" rel="noreferrer">数据 JSON</a>
+        </div>
+      </header>
+
+      <section id="summaryMetrics" class="summary-grid" aria-label="数据摘要"></section>
+
+      <section class="insight-panel">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">Insight Summary</p>
+            <h3>当前筛选摘要</h3>
+          </div>
+          <p id="resultCount" class="muted"></p>
+        </div>
+        <ul id="insightList" class="insight-list"></ul>
+      </section>
+
+      <section id="missingPanel" class="missing-panel hidden">
+        <div class="section-title">
+          <div>
+            <p class="eyebrow">Extraction Gaps</p>
+            <h3>未提取出产品的链接</h3>
+          </div>
+          <p class="muted">用于人工复核反爬、空集合或无图页面。</p>
+        </div>
+        <div id="missingList" class="missing-list"></div>
+      </section>
+
+      <section class="products-section">
+        <div id="galleryView" class="product-grid"></div>
+        <div id="pureView" class="pure-grid hidden" data-density="large"></div>
+        <div id="compactView" class="table-wrap hidden"></div>
+        <div id="decisionView" class="table-wrap hidden"></div>
+        <div class="load-row">
+          <button id="loadMore" class="primary-button" type="button">加载更多</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="compareBar" class="compare-bar hidden">
+      <div>
+        <strong>Compare</strong>
+        <span id="compareCount">0 / 4 selected</span>
+      </div>
+      <div class="compare-actions">
+        <button id="clearCompare" class="ghost-light-button" type="button">清空</button>
+        <button id="openCompare" class="primary-button" type="button">打开对比</button>
+      </div>
+    </div>
+
+    <div id="productModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="产品详情">
+      <div class="modal-backdrop" data-close-modal></div>
+      <article class="modal-card">
+        <button class="icon-button modal-close" data-close-modal type="button" title="关闭">×</button>
+        <div class="modal-gallery">
+          <div class="image-stage">
+            <button id="prevImage" class="image-nav" type="button" title="上一款">‹</button>
+            <img id="modalImage" alt="" />
+            <button id="nextImage" class="image-nav" type="button" title="下一款">›</button>
+          </div>
+          <div id="modalCounter" class="modal-counter"></div>
+          <div id="modalThumbs" class="modal-thumbs"></div>
+        </div>
+        <div class="modal-info">
+          <div class="modal-tabs">
+            <button class="tab-button active" data-tab="basic" type="button">Basics</button>
+            <button class="tab-button" data-tab="analysis" type="button">Analysis</button>
+          </div>
+          <div id="modalBasic" class="modal-tab-panel"></div>
+          <div id="modalAnalysis" class="modal-tab-panel hidden"></div>
+        </div>
+      </article>
+    </div>
+
+    <div id="imageViewer" class="image-viewer hidden" role="dialog" aria-modal="true" aria-label="全屏大图浏览">
+      <div class="viewer-top">
+        <button id="closeViewer" class="viewer-icon" type="button" title="关闭">×</button>
+        <div id="viewerCounter" class="viewer-counter">1 / 1</div>
+      </div>
+      <button id="viewerPrev" class="viewer-nav viewer-prev" type="button" title="上一张">‹</button>
+      <div id="viewerStage" class="viewer-stage">
+        <img id="viewerImage" alt="" />
+      </div>
+      <button id="viewerNext" class="viewer-nav viewer-next" type="button" title="下一张">›</button>
+      <div id="viewerInfo" class="viewer-info">
+        <button id="viewerInfoToggle" class="viewer-info-toggle" type="button" aria-expanded="false"></button>
+        <div id="viewerThumbs" class="viewer-thumbs"></div>
+        <div class="viewer-actions">
+          <button id="viewerDetails" class="viewer-action" type="button">View Details</button>
+          <a id="viewerSource" class="viewer-action" target="_blank" rel="noreferrer">Open Source</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="compareDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-label="产品对比">
+      <div class="drawer-backdrop" data-close-compare></div>
+      <aside class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Compare</p>
+            <h3>产品对比</h3>
+          </div>
+          <button class="icon-button" data-close-compare type="button" title="关闭">×</button>
+        </div>
+        <div id="compareTable" class="compare-table"></div>
+      </aside>
+    </div>
+
+    <script src="./data/app_data.js?v=20260527-0700"></script>
+    <script src="./app.js?v=20260527-0700"></script>
+  </body>
+</html>
